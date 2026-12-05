@@ -1,10 +1,10 @@
 name: Build SickoMenu Android
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,20 +18,36 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Configure Android SDK
+      - name: Setup Android SDK
         shell: bash
         run: |
           set -e
+
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
-          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found: $SDKMANAGER"
+            exit 1
+          fi
 
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+          echo "Accepting Android SDK licenses..."
+
+          set +e
+          yes | "$SDKMANAGER" --licenses
+          SDK_STATUS=${PIPESTATUS[1]}
+          set -e
+
+          if [ "$SDK_STATUS" -ne 0 ]; then
+            echo "SDK license acceptance failed: $SDK_STATUS"
+            exit "$SDK_STATUS"
+          fi
+
+          echo "Installing Android packages..."
+
+          "$SDKMANAGER" \
             "platform-tools" \
             "platforms;android-35" \
             "ndk;29.0.14206865" \
@@ -43,6 +59,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
       - name: Configure CMake
+        shell: bash
         run: |
           cmake -S . -B build-android/arm64-v8a \
             -G Ninja \
@@ -57,14 +74,21 @@ jobs:
           cmake --build build-android/arm64-v8a --parallel 2
 
       - name: Check output
+        shell: bash
         run: |
-          test -f build-android/arm64-v8a/libSickoMenu.so
+          find build-android -type f -name "*.so" -print
+
+          if [ ! -f build-android/arm64-v8a/libSickoMenu.so ]; then
+            echo "ERROR: libSickoMenu.so not found"
+            exit 1
+          fi
+
           ls -lh build-android/arm64-v8a/libSickoMenu.so
 
       - name: Upload Android library
         uses: actions/upload-artifact@v4
         with:
-          name: SickoMenu-Android-arm64-v8a
+          name: SickoMenu-Android-ARM64
           path: build-android/arm64-v8a/libSickoMenu.so
           if-no-files-found: error
           retention-days: 14

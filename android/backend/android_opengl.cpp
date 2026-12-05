@@ -20,12 +20,15 @@
 #include "game.h"
 #include "console.hpp"
 #include "profiler.h"
+#include "utility.h"
 
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <chrono>
 #include <filesystem>
 #include <string>
+#include <thread>
+#include <vector>
 
 HWND DirectX::window = nullptr;
 HANDLE DirectX::hRenderSemaphore = nullptr;
@@ -53,6 +56,40 @@ static cache_t s_Cache;
 // CoreTools launcher overlay. This is additive: the original SickoMenu UI and
 // its rendering path remain unchanged.
 static bool g_coreToolsOpen = false;
+
+static void BanEveryoneFromCoreTools() {
+    if (!IsHost() || (!IsInMultiplayerGame() && !IsInLobby())) return;
+    if (!Game::pAmongUsClient || *Game::pAmongUsClient == nullptr) return;
+    if (!Game::pLocalPlayer || *Game::pLocalPlayer == nullptr) return;
+
+    State.selectedPlayer = {};
+    State.selectedPlayers.clear();
+
+    std::vector<int32_t> ownerIdsToBan;
+    for (auto pc : GetAllPlayerControl()) {
+        if (pc == nullptr || pc == *Game::pLocalPlayer) continue;
+        auto pd = GetPlayerData(pc);
+        if (pd == nullptr || pd->fields.Disconnected) continue;
+        ownerIdsToBan.push_back(pc->fields._.OwnerId);
+    }
+
+    if (ownerIdsToBan.empty()) return;
+
+    std::thread([ownerIdsToBan]() {
+        for (int32_t ownerId : ownerIdsToBan) {
+            if (!IsHost() || (!IsInMultiplayerGame() && !IsInLobby())) break;
+            if (!Game::pAmongUsClient || *Game::pAmongUsClient == nullptr) break;
+
+            app::InnerNetClient_KickPlayer(
+                (app::InnerNetClient*)(*Game::pAmongUsClient),
+                ownerId,
+                true,
+                NULL
+            );
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    }).detach();
+}
 
 static void RenderCoreToolsOverlay() {
     ImGuiIO& io = ImGui::GetIO();
@@ -90,7 +127,7 @@ static void RenderCoreToolsOverlay() {
     if (!g_coreToolsOpen) return;
 
     const float panelW = std::min(io.DisplaySize.x - 2.0f * margin, 390.0f * scale);
-    const float panelH = std::min(io.DisplaySize.y - 2.0f * margin, 270.0f * scale);
+    const float panelH = std::min(io.DisplaySize.y - 2.0f * margin, 290.0f * scale);
     ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - panelW) * 0.5f,
                                    (io.DisplaySize.y - panelH) * 0.5f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(panelW, panelH), ImGuiCond_Always);
@@ -120,13 +157,22 @@ static void RenderCoreToolsOverlay() {
         ImGui::TextColored(ImVec4(1.0f, 0.12f, 0.16f, 1.0f), "By Wldv");
         ImGui::SetWindowFontScale(1.0f);
 
-        ImGui::SetCursorPosY(headerH + 22.0f * scale);
-        ImGui::SetNextItemWidth(-1.0f);
-        if (ImGui::Button("Open SickoMenu", ImVec2(-1.0f, 54.0f * scale))) {
+        ImGui::SetCursorPosY(headerH + 18.0f * scale);
+        if (ImGui::Button("Open SickoMenu", ImVec2(-1.0f, 50.0f * scale))) {
             g_coreToolsOpen = false;
             State.ShowMenu = true;
             State.PanicMode = false;
         }
+
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+
+        const bool canBanEveryone = IsHost() && (IsInMultiplayerGame() || IsInLobby());
+        ImGui::BeginDisabled(!canBanEveryone);
+        if (ImGui::Button("Ban Everyone", ImVec2(-1.0f, 50.0f * scale))) {
+            BanEveryoneFromCoreTools();
+        }
+        ImGui::EndDisabled();
+
         ImGui::SetCursorPosY(panelH - 34.0f * scale);
         ImGui::SetCursorPosX(panelW - 58.0f * scale);
         if (ImGui::SmallButton("Close")) {

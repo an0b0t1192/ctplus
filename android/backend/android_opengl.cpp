@@ -27,8 +27,6 @@
 #include <chrono>
 #include <filesystem>
 #include <string>
-#include <thread>
-#include <vector>
 
 HWND DirectX::window = nullptr;
 HANDLE DirectX::hRenderSemaphore = nullptr;
@@ -58,37 +56,23 @@ static cache_t s_Cache;
 static bool g_coreToolsOpen = false;
 
 static void BanEveryoneFromCoreTools() {
-    if (!IsHost() || (!IsInMultiplayerGame() && !IsInLobby())) return;
+    if (!IsInMultiplayerGame()) return;
     if (!Game::pAmongUsClient || *Game::pAmongUsClient == nullptr) return;
     if (!Game::pLocalPlayer || *Game::pLocalPlayer == nullptr) return;
+
+    const auto hostId = ((app::InnerNetClient*)(*Game::pAmongUsClient))->fields.HostId;
 
     State.selectedPlayer = {};
     State.selectedPlayers.clear();
 
-    std::vector<int32_t> ownerIdsToBan;
     for (auto pc : GetAllPlayerControl()) {
         if (pc == nullptr || pc == *Game::pLocalPlayer) continue;
+        if (pc->fields._.NetId == hostId) continue;
         auto pd = GetPlayerData(pc);
         if (pd == nullptr || pd->fields.Disconnected) continue;
-        ownerIdsToBan.push_back(pc->fields._.OwnerId);
+
+        State.rpcQueue.push(new AttemptToBan(pc));
     }
-
-    if (ownerIdsToBan.empty()) return;
-
-    std::thread([ownerIdsToBan]() {
-        for (int32_t ownerId : ownerIdsToBan) {
-            if (!IsHost() || (!IsInMultiplayerGame() && !IsInLobby())) break;
-            if (!Game::pAmongUsClient || *Game::pAmongUsClient == nullptr) break;
-
-            app::InnerNetClient_KickPlayer(
-                (app::InnerNetClient*)(*Game::pAmongUsClient),
-                ownerId,
-                true,
-                NULL
-            );
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-        }
-    }).detach();
 }
 
 static void RenderCoreToolsOverlay() {
@@ -166,7 +150,7 @@ static void RenderCoreToolsOverlay() {
 
         ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
-        const bool canBanEveryone = IsHost() && (IsInMultiplayerGame() || IsInLobby());
+        const bool canBanEveryone = IsInMultiplayerGame();
         ImGui::BeginDisabled(!canBanEveryone);
         if (ImGui::Button("Ban Everyone", ImVec2(-1.0f, 50.0f * scale))) {
             BanEveryoneFromCoreTools();

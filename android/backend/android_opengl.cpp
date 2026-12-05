@@ -151,11 +151,17 @@ static void RenderCoreToolsOverlay() {
         ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
         const bool canBanEveryone = IsInMultiplayerGame();
-        ImGui::BeginDisabled(!canBanEveryone);
-        if (ImGui::Button("Ban Everyone", ImVec2(-1.0f, 50.0f * scale))) {
-            BanEveryoneFromCoreTools();
+        if (!canBanEveryone) {
+            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.45f);
         }
-        ImGui::EndDisabled();
+        if (ImGui::Button("Ban Everyone", ImVec2(-1.0f, 50.0f * scale))) {
+            if (canBanEveryone) {
+                BanEveryoneFromCoreTools();
+            }
+        }
+        if (!canBanEveryone) {
+            ImGui::PopStyleVar();
+        }
 
         ImGui::SetCursorPosY(panelH - 34.0f * scale);
         ImGui::SetCursorPosX(panelW - 58.0f * scale);
@@ -500,3 +506,4 @@ void DirectX::Shutdown() {
 }
 
 #endif // __ANDROID__
+```[cite: 3]

@@ -50,9 +50,6 @@ typedef struct Cache {
 } cache_t;
 static cache_t s_Cache;
 
-
-// CoreTools launcher overlay. This is additive: the original SickoMenu UI and
-// its rendering path remain unchanged.
 static bool g_coreToolsOpen = false;
 
 static void BanEveryoneFromCoreTools() {
@@ -81,31 +78,7 @@ static void RenderCoreToolsOverlay() {
     const float buttonSize = 54.0f * scale;
     const float margin = 16.0f * scale;
 
-    // CoreTools watermark - always visible
-ImGui::SetNextWindowPos(
-    ImVec2(12.0f * scale, 12.0f * scale),
-    ImGuiCond_Always
-);
-
-ImGui::SetNextWindowBgAlpha(0.0f);
-
-if (ImGui::Begin(
-    "##CoreToolsWatermark",
-    nullptr,
-    ImGuiWindowFlags_NoDecoration |
-    ImGuiWindowFlags_NoInputs |
-    ImGuiWindowFlags_NoBackground |
-    ImGuiWindowFlags_NoSavedSettings |
-    ImGuiWindowFlags_AlwaysAutoResize
-)) {
-    ImGui::TextColored(
-        ImVec4(1.0f, 0.15f, 0.15f, 0.55f),
-        "CoreTools by Wldv v0.2 Alpha"
-    );
-}
-ImGui::End();
-
-    // Persistent translucent D launcher in the lower-left corner.
+    // Persistent translucent D launcher in the lower-left corner (ОРИГИНАЛ).
     ImGui::SetNextWindowPos(ImVec2(margin, io.DisplaySize.y - buttonSize - margin), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(buttonSize, buttonSize), ImGuiCond_Always);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
@@ -134,72 +107,128 @@ ImGui::End();
 
     if (!g_coreToolsOpen) return;
 
-    const float panelW = std::min(io.DisplaySize.x - 2.0f * margin, 390.0f * scale);
-    const float panelH = std::min(io.DisplaySize.y - 2.0f * margin, 290.0f * scale);
+    // ====== НОВЫЙ ДИЗАЙН ПАНЕЛИ CORETOOLS ======
+    const float panelW = std::min(io.DisplaySize.x - 2.0f * margin, 380.0f * scale);
+    const float pad    = 18.0f * scale;
+    const float titleH = 64.0f * scale;
+    const float rowH   = 48.0f * scale;
+    const float rowGap = 12.0f * scale;
+    const float footH  = 48.0f * scale;
+    const float panelH = titleH + pad + rowH * 2.0f + rowGap + pad + footH;
+
     ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - panelW) * 0.5f,
                                    (io.DisplaySize.y - panelH) * 0.5f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(panelW, panelH), ImGuiCond_Always);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f * scale, 14.0f * scale));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 5.0f * scale);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.36f, 0.36f, 0.36f, 0.98f));
-    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.10f, 0.10f, 0.10f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.93f, 0.20f, 0.18f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1.0f, 0.29f, 0.26f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.76f, 0.13f, 0.12f, 1.0f));
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 16.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.07f, 0.07f, 0.09f, 0.98f));
 
     if (ImGui::Begin("##CoreToolsPanel", nullptr,
                      ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
-                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings)) {
-        ImDrawList* draw = ImGui::GetWindowDrawList();
-        const ImVec2 p = ImGui::GetWindowPos();
-        const float headerH = 64.0f * scale;
-        draw->AddRectFilled(p, ImVec2(p.x + panelW, p.y + headerH),
-                            IM_COL32(0, 0, 0, 255));
-        ImGui::SetCursorPosY(5.0f * scale);
-        ImGui::SetWindowFontScale(1.55f);
-        ImGui::SetCursorPosX((panelW - ImGui::CalcTextSize("CoreTools").x * 1.55f) * 0.5f);
-        ImGui::TextUnformatted("CoreTools");
-        ImGui::SetWindowFontScale(0.90f);
-        ImGui::SetCursorPosX((panelW - ImGui::CalcTextSize("By Wldv").x * 0.90f) * 0.5f);
-        ImGui::TextColored(ImVec4(1.0f, 0.12f, 0.16f, 1.0f), "By Wldv");
+                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoScrollbar)) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 wp = ImGui::GetWindowPos();
+
+        const ImU32 colBorder  = IM_COL32(38, 38, 46, 255);
+        const ImU32 colSurface = IM_COL32(22, 22, 28, 255);
+        const ImU32 colAccent  = IM_COL32(255, 51, 68, 255);
+        const ImU32 colTextDim = IM_COL32(130, 130, 140, 255);
+        const ImU32 colTextOff = IM_COL32(90, 90, 100, 255);
+
+        // Shadow & Outline
+        dl->AddRectFilled(ImVec2(wp.x + 4, wp.y + 8), ImVec2(wp.x + panelW + 4, wp.y + panelH + 8), IM_COL32(0, 0, 0, 120), 16.0f);
+        dl->AddRect(wp, ImVec2(wp.x + panelW, wp.y + panelH), colBorder, 16.0f, 0, 1.5f);
+
+        // Header Background & Divider
+        dl->AddRectFilled(wp, ImVec2(wp.x + panelW, wp.y + titleH), colSurface, 16.0f, ImDrawFlags_RoundCornersTop);
+        dl->AddLine(ImVec2(wp.x + pad, wp.y + titleH), ImVec2(wp.x + panelW - pad, wp.y + titleH), colBorder, 1.0f);
+
+        // Title "CoreTools"
+        ImGui::SetWindowFontScale(1.4f);
+        const char* title = "CoreTools";
+        const ImVec2 tsz = ImGui::CalcTextSize(title);
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
+                    ImVec2(wp.x + pad, wp.y + (titleH - tsz.y) * 0.5f - 4.0f * scale),
+                    IM_COL32(240, 240, 245, 255), title);
         ImGui::SetWindowFontScale(1.0f);
 
-        ImGui::SetCursorPosY(headerH + 18.0f * scale);
-        if (ImGui::Button("Open SickoMenu", ImVec2(-1.0f, 50.0f * scale))) {
+        // Close button (Top Right)
+        const ImVec2 closeS(28.0f * scale, 28.0f * scale);
+        ImGui::SetCursorScreenPos(ImVec2(wp.x + panelW - pad - closeS.x, wp.y + (titleH - closeS.y) * 0.5f));
+        const ImVec2 cp = ImGui::GetCursorScreenPos();
+        const bool closeHov = ImGui::IsMouseHoveringRect(cp, ImVec2(cp.x + closeS.x, cp.y + closeS.y));
+        dl->AddCircleFilled(ImVec2(cp.x + closeS.x * 0.5f, cp.y + closeS.y * 0.5f), closeS.x * 0.5f, closeHov ? IM_COL32(50, 50, 60, 255) : IM_COL32(38, 38, 46, 255), 24);
+        dl->AddText(ImVec2(cp.x + closeS.x * 0.5f - 4.0f * scale, cp.y + closeS.y * 0.5f - 8.0f * scale), closeHov ? IM_COL32(255,255,255,255) : colTextDim, "x");
+        ImGui::InvisibleButton("##close", closeS);
+        if (ImGui::IsItemClicked()) g_coreToolsOpen = false;
+
+        // Buttons
+        const float btnW = panelW - pad * 2.0f;
+        const float row1Y = wp.y + titleH + pad;
+        
+        // Button 1: Open SickoMenu
+        ImGui::SetCursorScreenPos(ImVec2(wp.x + pad, row1Y));
+        const ImVec2 p1 = ImGui::GetCursorScreenPos();
+        const bool hov1 = ImGui::IsMouseHoveringRect(p1, ImVec2(p1.x + btnW, p1.y + rowH));
+        dl->AddRectFilled(p1, ImVec2(p1.x + btnW, p1.y + rowH), hov1 ? IM_COL32(255, 75, 90, 255) : colAccent, rowH * 0.5f);
+        const char* txt1 = "Open SickoMenu";
+        const ImVec2 ts1 = ImGui::CalcTextSize(txt1);
+        dl->AddText(ImVec2(p1.x + 20.0f * scale, p1.y + (rowH - ts1.y) * 0.5f), IM_COL32(255, 255, 255, 255), txt1);
+        dl->AddText(ImVec2(p1.x + btnW - 24.0f * scale, p1.y + (rowH - ts1.y) * 0.5f), IM_COL32(255, 220, 220, 220), "->");
+        ImGui::InvisibleButton("##btn1", ImVec2(btnW, rowH));
+        if (ImGui::IsItemClicked()) {
             g_coreToolsOpen = false;
             State.ShowMenu = true;
             State.PanicMode = false;
         }
 
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        // Button 2: Ban Everyone
+        const float row2Y = row1Y + rowH + rowGap;
+        ImGui::SetCursorScreenPos(ImVec2(wp.x + pad, row2Y));
+        const bool canBan = IsInMultiplayerGame();
+        if (!canBan) ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.4f);
+        
+        const ImVec2 p2 = ImGui::GetCursorScreenPos();
+        const bool hov2 = ImGui::IsMouseHoveringRect(p2, ImVec2(p2.x + btnW, p2.y + rowH)) && canBan;
+        dl->AddRectFilled(p2, ImVec2(p2.x + btnW, p2.y + rowH), hov2 ? IM_COL32(34, 34, 42, 255) : colSurface, rowH * 0.5f);
+        dl->AddRect(p2, ImVec2(p2.x + btnW, p2.y + rowH), colBorder, rowH * 0.5f, 0, 1.0f);
+        const char* txt2 = "Ban Everyone";
+        const ImVec2 ts2 = ImGui::CalcTextSize(txt2);
+        dl->AddText(ImVec2(p2.x + 20.0f * scale, p2.y + (rowH - ts2.y) * 0.5f), canBan ? IM_COL32(240, 240, 245, 255) : colTextOff, txt2);
+        dl->AddText(ImVec2(p2.x + btnW - 24.0f * scale, p2.y + (rowH - ts2.y) * 0.5f), canBan ? colTextDim : colTextOff, "!");
+        ImGui::InvisibleButton("##btn2", ImVec2(btnW, rowH));
+        if (ImGui::IsItemClicked() && canBan) BanEveryoneFromCoreTools();
+        if (!canBan) ImGui::PopStyleVar();
 
-        const bool canBanEveryone = IsInMultiplayerGame();
-        if (!canBanEveryone) {
-            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.45f);
-        }
-        if (ImGui::Button("Ban Everyone", ImVec2(-1.0f, 50.0f * scale))) {
-            if (canBanEveryone) {
-                BanEveryoneFromCoreTools();
-            }
-        }
-        if (!canBanEveryone) {
-            ImGui::PopStyleVar();
-        }
+        // Footer (Status + Close)
+        const float footY = wp.y + panelH - footH;
+        dl->AddLine(ImVec2(wp.x + pad, footY), ImVec2(wp.x + panelW - pad, footY), colBorder, 1.0f);
+        
+        dl->AddCircleFilled(ImVec2(wp.x + pad + 6.0f * scale, footY + footH * 0.5f), 5.0f * scale, canBan ? colAccent : colTextOff, 16);
+        dl->AddText(ImVec2(wp.x + pad + 18.0f * scale, footY + (footH - ImGui::GetFontSize()) * 0.5f), canBan ? IM_COL32(240, 240, 245, 255) : colTextDim, canBan ? "Connected" : "Offline");
 
-        ImGui::SetCursorPosY(panelH - 34.0f * scale);
-        ImGui::SetCursorPosX(panelW - 58.0f * scale);
-        if (ImGui::SmallButton("Close")) {
-            g_coreToolsOpen = false;
-        }
+        const ImVec2 mbS(72.0f * scale, 32.0f * scale);
+        ImGui::SetCursorScreenPos(ImVec2(wp.x + panelW - pad - mbS.x, footY + (footH - mbS.y) * 0.5f));
+        const ImVec2 mp = ImGui::GetCursorScreenPos();
+        const bool mHov = ImGui::IsMouseHoveringRect(mp, ImVec2(mp.x + mbS.x, mp.y + mbS.y));
+        dl->AddRectFilled(mp, ImVec2(mp.x + mbS.x, mp.y + mbS.y), mHov ? IM_COL32(50, 50, 60, 255) : IM_COL32(34, 34, 42, 255), 8.0f);
+        dl->AddRect(mp, ImVec2(mp.x + mbS.x, mp.y + mbS.y), colBorder, 8.0f, 0, 1.0f);
+        const char* ml = "Close";
+        const ImVec2 mts = ImGui::CalcTextSize(ml);
+        dl->AddText(ImVec2(mp.x + (mbS.x - mts.x) * 0.5f, mp.y + (mbS.y - mts.y) * 0.5f), mHov ? IM_COL32(255, 255, 255, 255) : colTextDim, ml);
+        ImGui::InvisibleButton("##mclose", mbS);
+        if (ImGui::IsItemClicked()) g_coreToolsOpen = false;
     }
     ImGui::End();
-    ImGui::PopStyleColor(5);
+
+    ImGui::PopStyleColor();
     ImGui::PopStyleVar(3);
 }
 
 ImVec2 DirectX::GetWindowSize(bool /*fullScreenCheck*/) {
-    // Always return the actual OpenGL ES surface dimensions matching ImGui's DisplaySize
     if (g_surfaceWidth > 0 && g_surfaceHeight > 0) {
         return { static_cast<float>(g_surfaceWidth), static_cast<float>(g_surfaceHeight) };
     }
@@ -237,7 +266,6 @@ static void RebuildFontAndroid() {
         "/system/fonts/DroidSans.ttf"
     };
 
-    // Rasterize at custom MenuFontDpi supersampling (1.0x in Low-End Mode to cut font VRAM by 75%)
     float supersample = State.LowEndMode ? 1.0f : std::clamp(State.MenuFontDpi, 1.0f, 3.0f);
     float rawFontSize = 16.0f * State.dpiScale * supersample;
     float fontSize = std::round(std::clamp(rawFontSize, 16.0f, State.LowEndMode ? 48.0f : 128.0f));
@@ -315,7 +343,6 @@ static bool InitImGuiAndroid() {
     io.KeyMap[ImGuiKey_Enter] = VK_RETURN;
     io.KeyMap[ImGuiKey_Escape] = VK_ESCAPE;
 
-    // Auto-scale ImGui layout to fit the GL surface height comfortably on mobile
     float autoScale = static_cast<float>(g_surfaceHeight) / 620.0f;
     if (autoScale < 0.75f) autoScale = 0.75f;
     if (autoScale > 1.5f) autoScale = 1.5f;
@@ -323,8 +350,6 @@ static bool InitImGuiAndroid() {
 
     ImGui_ImplOpenGL3_Init("#version 300 es");
     RebuildFontAndroid();
-
-    // Map & icon PNGs are lazy-loaded in EnsureMapTexturesLoaded() only when Radar/Replay opens (saves VRAM on low-end devices)
 
     DirectX::hRenderSemaphore = CreateSemaphore(
         nullptr,
@@ -444,9 +469,8 @@ static void RenderImGuiFrameAndroid(EGLDisplay dpy, EGLSurface surface) {
 
     ImGuiRenderer::ExecuteQueue();
 
-    // Render customizable floating HUD buttons and the draggable circle toggle on top
     AndroidInput::RenderHudButtons();
-    AndroidInput::RenderFloatingToggle();
+    // AndroidInput::RenderFloatingToggle(); // УБРАНА КРУГЛАЯ КНОПКА SICKOMENU
     RenderCoreToolsOverlay();
 
     ImGui::EndFrame();
@@ -481,7 +505,6 @@ static EGLBoolean dEglSwapBuffersWithDamage(EGLDisplay dpy, EGLSurface surface, 
     return oEglSwapBuffersWithDamage(dpy, surface, rects, n_rects);
 }
 
-// Exported hooks used by hooks/_hooks.cpp on Android
 void* Android_GetEglSwapBuffersTarget() {
     void* libEgl = dlopen("libEGL.so", RTLD_NOW | RTLD_NOLOAD);
     if (!libEgl) libEgl = dlopen("libEGL.so", RTLD_NOW);

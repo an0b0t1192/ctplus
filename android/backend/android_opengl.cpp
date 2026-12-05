@@ -81,6 +81,30 @@ static void RenderCoreToolsOverlay() {
     const float buttonSize = 54.0f * scale;
     const float margin = 16.0f * scale;
 
+    // CoreTools watermark - always visible
+ImGui::SetNextWindowPos(
+    ImVec2(12.0f * scale, 12.0f * scale),
+    ImGuiCond_Always
+);
+
+ImGui::SetNextWindowBgAlpha(0.0f);
+
+if (ImGui::Begin(
+    "##CoreToolsWatermark",
+    nullptr,
+    ImGuiWindowFlags_NoDecoration |
+    ImGuiWindowFlags_NoInputs |
+    ImGuiWindowFlags_NoBackground |
+    ImGuiWindowFlags_NoSavedSettings |
+    ImGuiWindowFlags_AlwaysAutoResize
+)) {
+    ImGui::TextColored(
+        ImVec4(1.0f, 0.15f, 0.15f, 0.55f),
+        "CoreTools by Wldv v0.2 Alpha"
+    );
+}
+ImGui::End();
+
     // Persistent translucent D launcher in the lower-left corner.
     ImGui::SetNextWindowPos(ImVec2(margin, io.DisplaySize.y - buttonSize - margin), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(buttonSize, buttonSize), ImGuiCond_Always);

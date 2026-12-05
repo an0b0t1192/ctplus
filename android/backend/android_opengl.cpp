@@ -506,4 +506,3 @@ void DirectX::Shutdown() {
 }
 
 #endif // __ANDROID__
-```[cite: 3]

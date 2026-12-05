@@ -142,8 +142,9 @@ static void RenderCoreToolsOverlay() {
         dl->AddRectFilled(ImVec2(wp.x + 4, wp.y + 8), ImVec2(wp.x + panelW + 4, wp.y + panelH + 8), IM_COL32(0, 0, 0, 120), 16.0f);
         dl->AddRect(wp, ImVec2(wp.x + panelW, wp.y + panelH), colBorder, 16.0f, 0, 1.5f);
 
-        // Header Background & Divider
-        dl->AddRectFilled(wp, ImVec2(wp.x + panelW, wp.y + titleH), colSurface, 16.0f, ImDrawFlags_RoundCornersTop);
+        // Header Background & Divider (ИСПРАВЛЕНО ДЛЯ ТВОЕЙ ВЕРСИИ IMGUI)
+        dl->AddRectFilled(wp, ImVec2(wp.x + panelW, wp.y + titleH), colSurface, 16.0f);
+        dl->AddRectFilled(ImVec2(wp.x, wp.y + titleH - 16.0f), ImVec2(wp.x + panelW, wp.y + titleH), colSurface, 0.0f);
         dl->AddLine(ImVec2(wp.x + pad, wp.y + titleH), ImVec2(wp.x + panelW - pad, wp.y + titleH), colBorder, 1.0f);
 
         // Title "CoreTools"
